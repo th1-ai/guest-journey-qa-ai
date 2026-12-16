@@ -20,6 +20,7 @@ import uuid
 from pathlib import Path
 
 from core.redact import redact
+from core.store import sql_name
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS qa_room_status (
@@ -54,7 +55,7 @@ def migrate(store) -> None:
 
 
 def _count(store, table: str) -> int:
-    return store.db.execute(f"SELECT COUNT(*) AS n FROM {table}").fetchone()["n"]
+    return store.db.execute(f"SELECT COUNT(*) AS n FROM {sql_name(table)}").fetchone()["n"]
 
 
 def _rid() -> str:
@@ -173,7 +174,7 @@ def import_signals_csv(store, imports_dir: Path) -> dict:
         if not rows:
             counts[table] = _count(store, table)
             continue
-        store.db.execute(f"DELETE FROM {table}")
+        store.db.execute(f"DELETE FROM {sql_name(table)}")
         inserter(store, rows)
         counts[table] = len(rows)
     return counts
@@ -200,7 +201,7 @@ def preview_import_counts(imports_dir: Path) -> dict[str, int]:
 # loaders: table rows -> plain dicts, filtered to one property
 # --------------------------------------------------------------------------
 def _rows(store, table: str, property_id: str) -> list[dict]:
-    cursor = store.db.execute(f"SELECT * FROM {table} WHERE property_id=?", (property_id,))
+    cursor = store.db.execute(f"SELECT * FROM {sql_name(table)} WHERE property_id=?", (property_id,))
     return [dict(r) for r in cursor.fetchall()]
 
 
